@@ -76,10 +76,14 @@ export function useHTMLViewStyles(bilingual, textType) {
         }
       }
     
+      // On Android, the default 'highQuality' line breaker can lay out a line wider than the width it measured,
+      // which clips the last word at the end of some lines (seen in Hebrew with bold, vocalized words).
+      // 'simple' is the usual workaround for that clipping.
+      const textProps = Platform.OS === 'android' ? {textBreakStrategy: 'simple'} : {};
       return {
         classesStyles,
         tagsStyles,
-        textStyle: {style: textStyle},
+        textStyle: {style: textStyle, ...textProps},
       }
     }, [isStacked, bilingual, textType, fontSize, theme]);
     return getHTMLViewStyles(bilingual, textType);
