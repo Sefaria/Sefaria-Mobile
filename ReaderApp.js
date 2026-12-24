@@ -1816,7 +1816,18 @@ class ReaderApp extends React.PureComponent {
 
       Describe the error:`;
     const subject = `Sefaria Text Correction from ${Platform.OS}`
-    Sefaria.util.openComposedEmail("corrections@sefaria.org", subject, body);
+    const email = "corrections@sefaria.org";
+    Sefaria.util.openComposedEmail(email, subject, body).catch(() => {
+      // no email app, or it can't open the link
+      Alert.alert(
+        strings.connections.report_error,
+        strings.formatString(strings.connections.report_error_no_email, { email }),
+        [
+          {text: strings.common.cancel, style: 'cancel'},
+          {text: strings.common.share, onPress: () => Share.share({message: `${email}\n\n${body}`, title: subject}).catch(() => {})},
+        ]
+      );
+    });
   };
 
   shareCurrentSegment = (sectionIndex, segmentIndex, segmentRef) => {

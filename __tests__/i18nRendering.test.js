@@ -15,7 +15,7 @@
  * or a device screenshot.
  */
 import React from 'react';
-import { Text, TextInput, TouchableOpacity, Alert, Platform, Animated } from 'react-native';
+import { Text, TextInput, TouchableOpacity, Alert, Linking, Platform, Animated } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 import strings, { buildContent } from '../LocalizedStrings';
 import en from '../i18n/en.json';
@@ -1037,6 +1037,17 @@ describe('Alerts', () => {
       return inst.root.findByType(ReaderApp).instance;
     };
 
+    test('reporting an error with no email app offers to share it, in both languages', async () => {
+      const canOpenURL = jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(false);
+      const app = readerAppInstance();
+      app.getDisplayedText = () => 'text';  // no text is loaded here
+      await expectAlertLocalizes(
+        async () => { app.reportError(); await flushPromises(); },
+        ['connections.report_error', 'connections.report_error_no_email', 'common.cancel', 'common.share']
+      );
+      canOpenURL.mockRestore();
+    });
+
     test('an unavailable text offers the website, in both languages', async () => {
       const app = readerAppInstance();
       await expectAlertLocalizes(
@@ -1218,6 +1229,7 @@ describe('Strings with placeholders', () => {
     'a11y.change_language_to': { language: 'Hebrew' },
     'common.open_item': { item: 'Genesis' },
     'connections.no_definitions_found_for': { words: 'shalom' },
+    'connections.report_error_no_email': { email: 'corrections@sefaria.org' },
     'download.are_included_in': { package: 'Tanakh' },
     'download.downloading_progress': { percent: 42, size: 130 },
     'download.library_up_to_date_message': { platform: 'ios' },

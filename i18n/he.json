@@ -96,6 +96,7 @@
     "connections.no_definitions_found_for": "לא נמצאו תוצאות \"{words}\".",
     "connections.related_texts": "מקורות לעיון",
     "connections.report_error": "דיווח שגיאה",
+    "connections.report_error_no_email": "לא ניתן לפתוח יישום דואר. אפשר לשתף את הדיווח ולשלוח אותו אל {email}.",
     "connections.resources": "קישורים",
     "connections.resources_failed_to_load": "שגיאה בטעינת המקורות. לחצו לניסיון נוסף.",
     "connections.tap_to_read_more": "(לחץ לקרוא עוד)",
