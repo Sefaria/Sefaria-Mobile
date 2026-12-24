@@ -969,13 +969,12 @@ async function markLibraryForDeletion() {
 }
 
 async function addDir(path) {
-  const exists = await fileExists(path);
-  if (!exists) {
-    try {
-      await FileSystem.makeDirectoryAsync(path);
-    } catch(e) {
-      log(getCrashlytics(), `Could not create directory at ${path}; ${e}`);
-    }
+  // not checked with fileExists() first: getInfoAsync on a directory adds up the size of every file in it.
+  // with `intermediates`, this also succeeds when the directory already exists
+  try {
+    await FileSystem.makeDirectoryAsync(path, { intermediates: true });
+  } catch(e) {
+    log(getCrashlytics(), `Could not create directory at ${path}; ${e}`);
   }
 }
 
