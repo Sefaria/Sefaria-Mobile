@@ -1271,6 +1271,7 @@ Sefaria.util = {
     text = Sefaria.util.filterOutItags(text);
     text = text.replace(/\u200e/g, '');  // remove invisible LTR mark that can ruin display
     text = text.trim();
+    text = text.replace(/(?:(?:\s|&nbsp;)*<br\s*\/?>)+$/i, '');  // a line break at the very end only adds an empty line below the segment
     let html;
     if (lang === 'english') {
       const lri = '\u2066';
