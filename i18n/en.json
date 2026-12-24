@@ -96,6 +96,7 @@
     "connections.no_definitions_found_for": "No definitions found for \"{words}\".",
     "connections.related_texts": "RELATED TEXTS",
     "connections.report_error": "Report Error",
+    "connections.report_error_no_email": "No email app could be opened. You can share the report and send it to {email}.",
     "connections.resources": "RESOURCES",
     "connections.resources_failed_to_load": "Resources failed to load. Tap to retry.",
     "connections.tap_to_read_more": "(Tap to read more)",
