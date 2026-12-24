@@ -39,3 +39,11 @@ describe('related', () => {
         expect(organized.topics[1]).toEqual([{anchorRef: "Genesis 1:2", slug: "light"}]);
     });
 });
+describe('getDisplayableHTML', () => {
+    test.each(['<br>', '<br/>', '<br />', ' <br> <br>', '&nbsp;<br>'])('drops a line break at the end of the segment: %s', br => {
+        expect(Sefaria.util.getDisplayableHTML(`אבג${br}`, 'hebrew')).toBe('<div class="hebrew">אבג</div>');
+    });
+    test('keeps a line break inside the segment', () => {
+        expect(Sefaria.util.getDisplayableHTML('אבג<br>דהו', 'hebrew')).toContain('אבג<br>דהו');
+    });
+});
