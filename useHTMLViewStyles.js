@@ -49,11 +49,12 @@ export function useHTMLViewStyles(bilingual, textType) {
         strong: {
           fontWeight: 'bold'
         },
+        // the Hebrew fonts have no italic face, so Android falls back to another font for <i>
         i: {
-          fontStyle: 'italic'
+          fontStyle: isHeb ? 'normal' : 'italic'
         },
         em: {
-          fontStyle: 'italic'
+          fontStyle: isHeb ? 'normal' : 'italic'
         },
         u: {
           textDecorationLine: 'underline'
