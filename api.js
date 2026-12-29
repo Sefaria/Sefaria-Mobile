@@ -684,7 +684,7 @@ failSilently - if true, dont display a message if api call fails
             [
               {text: strings.common.cancel, onPress: () => { reject("Return to Nav"); }, style: 'cancel' },
               {text: strings.common.try_again, onPress: () => {
-                Sefaria.api._request(ref,apiType, urlify, extra_args,failSilently,isPrivate).then(resolve);
+                Sefaria.api._request(ref,apiType, urlify, extra_args,failSilently,isPrivate).then(resolve, reject);
               }}
             ]
           );

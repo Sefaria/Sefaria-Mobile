@@ -25,7 +25,10 @@ export const getAllTranslationsOffline = async function (ref) {
     }
 
     const translations = {versions: []};
-    const missingVersions = [];
+    // versions whose details aren't cached. We can't tell if they are translations, so count them as missing.
+    const missingVersions = Sefaria._versionsAvailableBySection[ref].filter(({versionTitle, language}) => (
+        !versions.some(version => version.versionTitle === versionTitle && version.language === language)
+    ));
     for (let version of versions) {
         if (!version.isSource) {
             try {
@@ -380,6 +383,19 @@ const loadOfflineSectionByVersions = async function(selectedVersions, allVersion
     return textByLang;
 };
 
+const getPaddingLength = textByLang => {
+    /**
+     * When a section's numbering continues from the previous section (e.g. Zohar), the export pads its beginning with
+     * nulls so that segment n is at index n-1. A null here is always padding: the export only copies strings and arrays
+     * from the text itself (it fails on a null), so a segment that's really empty is "" or [].
+     */
+    const paddingLengths = Object.values(textByLang)
+        .filter(text => text.length)
+        .map(text => text.findIndex(segment => segment !== null))
+        .filter(length => length !== -1);
+    return paddingLengths.length ? Math.min(...paddingLengths) : 0;
+};
+
 const createFullSectionObject = (metadata, textByLang, requestedLangs, cacheKey) => {
     /**
      * Given metadata file and text for each version, combine them into a full section object which is used by the reader
@@ -388,7 +404,8 @@ const createFullSectionObject = (metadata, textByLang, requestedLangs, cacheKey)
     delete fullSection.links;
     fullSection.content = [];
     const sectionLen = Math.max(...Object.values(textByLang).map(x => x.length))
-    for (let i = 0; i < sectionLen; i++) {
+    // leave out the padding, so that the section has the same format as when it's loaded from the API
+    for (let i = getPaddingLength(textByLang); i < sectionLen; i++) {
         fullSection.content.push({
             segmentNumber: i+1+"",
             links: metadata.links?.[i] || [],

@@ -703,6 +703,7 @@ class ReaderApp extends React.PureComponent {
           selectedVersions: versions,
           currVersionObjects: {en: null, he: null},
           textToc: null,
+          translations: [],
       },
       () => {
 
@@ -783,6 +784,10 @@ class ReaderApp extends React.PureComponent {
             this.setCurrVersionObjects(sectionRef);
             resolve();
           });
+        }).catch(error => {
+          // the section's secondary data can still load without the index
+          console.log('Error caught from ReaderApp.loadTextToc', error);
+          resolve();
         });
       });
     });
@@ -825,11 +830,20 @@ class ReaderApp extends React.PureComponent {
       // offline guard entirely. Not reachable today (NetInfo reports long before Sefaria.init
       // finishes, let alone before a section loads and prefetches its translations), but worth
       // knowing before moving this call anywhere earlier in startup.
-      Sefaria.offlineOnline.loadTranslations(ref, this.state.hasInternet).then(response => {
-        const sectionIndex = this._getSectionIndex(ref);
-        const translations = [...this.state.translations];
+      const response = await Sefaria.offlineOnline.loadTranslations(ref, this.state.hasInternet);
+      this.setState(prevState => {
+        const sectionIndex = prevState.sectionArray.indexOf(ref);
+        if (sectionIndex === -1) { return null; }  // section is no longer being viewed
+        const translations = [...prevState.translations];
         translations[sectionIndex] = response;
-        this.setState({translations: translations});
+        return {translations};
+      }, () => {
+        const {segmentRef, segmentIndexRef} = this.state;
+        const sectionIndex = this._getSectionIndex(ref);
+        if (sectionIndex !== -1 && segmentIndexRef !== -1 && segmentRef?.slice(0, segmentRef.lastIndexOf(':')) === ref) {
+          // the segment was selected before its translations arrived
+          this.setState({currentTranslations: this._getTranslationForSegment(sectionIndex, segmentIndexRef)});
+        }
       });
     } catch (error) {
       recordError(getCrashlytics(), new Error(`Translations load error: Message: ${error}`));
