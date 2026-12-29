@@ -3,6 +3,7 @@
  * padded with empty segments (Introduction 2 begins with segment 4), while the API returns it without the padding.
  */
 import React from 'react';
+import { Alert } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 import md5 from 'md5';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -101,6 +102,36 @@ describe('translations', () => {
     }));
     const {versions} = await Sefaria.offlineOnline.loadTranslations(`${title} 2`, true);
     expect(versions[0].text).toEqual(['en 2a', 'en 2b']);
+  });
+
+  test('offline, versions with missing details do not hide the other translations', async () => {
+    const title = 'Partial Index Book';
+    addOfflineBook(title);
+    await writeFile(`/${title}_index.json`, JSON.stringify({
+      title, schema: {}, versions: [{versionTitle: EN, language: 'en', isSource: false, direction: 'ltr'}],
+    }));
+    await Sefaria.offlineOnline.loadText(`${title} 2`, true);
+    await Sefaria.offlineOnline.textToc(title);
+    const {versions} = await Sefaria.offlineOnline.loadTranslations(`${title} 2`, false);
+    expect(versions.map(v => [v.versionTitle, v.text])).toEqual([[EN, ['en 2a', 'en 2b']]]);
+  });
+
+  test('stop waiting for an index that failed to load again after "Try again"', async () => {
+    const title = 'Failing Index Book';
+    addOfflineBook(title);
+    await writeFile(`/${title}_index.json`, '');
+    await Sefaria.offlineOnline.loadText(`${title} 2`, true);
+    fetch.mockImplementation(() => Promise.reject(new Error('no internet')));
+    // the user presses "Try again" on the first alert and "Cancel" on the second
+    const alert = jest.spyOn(Alert, 'alert')
+      .mockImplementationOnce((title, message, buttons) => buttons[1].onPress())
+      .mockImplementationOnce((title, message, buttons) => buttons[0].onPress());
+    const index = Sefaria.offlineOnline.textToc(title).catch(() => 'failed');
+    const translations = Sefaria.offlineOnline.loadTranslations(`${title} 2`, false);
+    expect(await index).toBe('failed');
+    expect(await translations).toEqual({versions: []});
+    expect(alert).toHaveBeenCalledTimes(2);
+    alert.mockRestore();
   });
 
   test('offline with nothing available gives an empty list of versions', async () => {

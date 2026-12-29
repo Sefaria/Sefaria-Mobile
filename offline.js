@@ -20,13 +20,15 @@ export const loadTextOffline = async function(ref, versions, fallbackOnDefaultVe
 export const getAllTranslationsOffline = async function (ref) {
     // versions are list of all versions
     const versions = getOfflineVersionObjectsAvailable(ref);
-    // If some versions' details aren't cached, we can't tell which translations exist. That's different from having none.
-    if (!versions || versions.length < Sefaria._versionsAvailableBySection[ref].length) {
+    if (!versions) {
         return;
     }
 
     const translations = {versions: []};
-    const missingVersions = [];
+    // versions whose details aren't cached. We can't tell if they are translations, so count them as missing.
+    const missingVersions = Sefaria._versionsAvailableBySection[ref].filter(({versionTitle, language}) => (
+        !versions.some(version => version.versionTitle === versionTitle && version.language === language)
+    ));
     for (let version of versions) {
         if (!version.isSource) {
             try {
