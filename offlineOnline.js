@@ -55,17 +55,31 @@ export const loadText = function(ref, context, versions, fallbackOnDefaultVersio
         })
 };
 
+const waitForIndexInProgress = async (ref) => {
+    /**
+     * Offline version details are cached when the book's index loads. When scrolling to another section right after
+     * opening a book, the index may still be loading, and the section would seem to have no versions.
+     */
+    try {
+        await _textTocRequests[Sefaria.textTitleForRef(ref)];
+    } catch (error) {
+        console.log("Index failed to load", ref, error);
+    }
+};
+
 export const loadVersions = async (ref) => {
+    await waitForIndexInProgress(ref);
     let versions = getOfflineVersionObjectsAvailable(ref);
-    if (!versions) {
+    if (!versions?.length) {
         versions = await api.versions(ref, true);
     }
     return versions;
 };
 
 export const loadTranslations = async (ref, online=true) => {
+    await waitForIndexInProgress(ref);
     const offlineTranslations = await getAllTranslationsOffline(ref);
-    let translations = offlineTranslations?.translations || [];
+    let translations = offlineTranslations?.translations || {versions: []};
     // Translations are secondary/optional data. Only hit the API when online, so a device
     // that's known to be offline never pops a blocking no-internet alert.
     if (online && (!offlineTranslations || offlineTranslations.missingVersions.length)) {
@@ -84,22 +98,20 @@ export const loadRelated = async function(ref, online) {
 };
 
 const _textToc = {};
+const _textTocRequests = {};  // requests in progress, so that simultaneous callers don't each unzip and load the index
 
 export const textToc = function(title) {
-    return new Promise((resolve, reject) => {
-        const resolver = function(data) {
-            _textToc[title] = data;
+    if (title in _textToc) { return Promise.resolve(_textToc[title]); }
+    if (!(title in _textTocRequests)) {
+        const cacheIndex = data => {
             Sefaria.cacheVersionObjectByTitle(data.versions, title);
-            resolve(data);
+            _textToc[title] = data;
+            return data;
         };
-        if (title in _textToc) {
-            resolve(_textToc[title]);
-        } else {
-            loadTextIndexOffline(title)
-                .then(resolver)
-                .catch(()=>{
-                    api._request(title, 'index', true, {}).then(resolver)
-                });
-        }
-    });
+        _textTocRequests[title] = loadTextIndexOffline(title)
+            .then(cacheIndex)
+            .catch(() => api._request(title, 'index', true, {}).then(cacheIndex))
+            .finally(() => { delete _textTocRequests[title]; });
+    }
+    return _textTocRequests[title];
 };
