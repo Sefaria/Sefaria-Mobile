@@ -104,7 +104,7 @@ describe('translations', () => {
     expect(versions[0].text).toEqual(['en 2a', 'en 2b']);
   });
 
-  test('offline, versions with missing details do not hide the other translations', async () => {
+  test('versions with missing details do not hide the translations found offline', async () => {
     const title = 'Partial Index Book';
     addOfflineBook(title);
     await writeFile(`/${title}_index.json`, JSON.stringify({
@@ -112,8 +112,18 @@ describe('translations', () => {
     }));
     await Sefaria.offlineOnline.loadText(`${title} 2`, true);
     await Sefaria.offlineOnline.textToc(title);
-    const {versions} = await Sefaria.offlineOnline.loadTranslations(`${title} 2`, false);
-    expect(versions.map(v => [v.versionTitle, v.text])).toEqual([[EN, ['en 2a', 'en 2b']]]);
+    const expected = [[EN, ['en 2a', 'en 2b']]];
+    const offline = await Sefaria.offlineOnline.loadTranslations(`${title} 2`, false);
+    expect(offline.versions.map(v => [v.versionTitle, v.text])).toEqual(expected);
+
+    // also when online, if the API fails
+    jest.spyOn(Sefaria.api, 'translations').mockRejectedValueOnce('Return to Nav');
+    const online = await Sefaria.offlineOnline.loadTranslations(`${title} 2`, true);
+    expect(online.versions.map(v => [v.versionTitle, v.text])).toEqual(expected);
+    // but with nothing found offline, the failure isn't hidden
+    Sefaria.api.translations.mockRejectedValueOnce('Return to Nav');
+    await expect(Sefaria.offlineOnline.loadTranslations('Unknown Book 1', true)).rejects.toBe('Return to Nav');
+    Sefaria.api.translations.mockRestore();
   });
 
   test('stop waiting for an index that failed to load again after "Try again"', async () => {

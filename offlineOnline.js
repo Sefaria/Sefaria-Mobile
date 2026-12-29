@@ -83,7 +83,12 @@ export const loadTranslations = async (ref, online=true) => {
     // Translations are secondary/optional data. Only hit the API when online, so a device
     // that's known to be offline never pops a blocking no-internet alert.
     if (online && (!offlineTranslations || offlineTranslations.missingVersions.length)) {
-        translations = await api.translations(ref);
+        try {
+            translations = await api.translations(ref);
+        } catch (error) {
+            // the translations found offline are better than none
+            if (!translations.versions.length) { throw error; }
+        }
     }
     return translations;
 }
